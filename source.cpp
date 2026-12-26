@@ -35,8 +35,10 @@ cv::Mat cartoon_filter(cv::Mat f)
 
 	//Edge Detection: an edge gives a positive and a negative side. In 8 bits the negative side
 	//becomes 0, so compute in 16 bits and keep the magnitude, as the Sobel filter does.
-	cv::Laplacian(mask, mask, CV_16S, 5);
-	cv::convertScaleAbs(mask, mask);
+	//The output needs its own Mat: changing the depth in place corrupts the input.
+	cv::Mat edges;
+	cv::Laplacian(mask, edges, CV_16S, 5);
+	cv::convertScaleAbs(edges, mask);
 	cv::threshold(mask, mask, 75, 255, cv::THRESH_BINARY_INV);
 
 	//Place Laplacian onto base image
@@ -49,8 +51,9 @@ cv::Mat pencil_filter(cv::Mat f)
 	cv::Mat res;
 	GaussianBlur(f, res, cv::Size(3, 3), 1, 1);
 	cv::cvtColor(res, res, cv::COLOR_BGR2GRAY);
-	cv::Laplacian(res, res, CV_16S, 5); //16 bits keeps the negative side of each edge
-	cv::convertScaleAbs(res, res);
+	cv::Mat edges; //Its own Mat: changing the depth in place corrupts the input
+	cv::Laplacian(res, edges, CV_16S, 5); //16 bits keeps the negative side of each edge
+	cv::convertScaleAbs(edges, res);
 	cv::threshold(res, res, 75, 255, cv::THRESH_BINARY_INV);
 	return res;
 }
@@ -111,13 +114,11 @@ cv::Mat negative_filter(cv::Mat f)
 cv::Mat sepia_filter(cv::Mat f)
 {
 	//Sepia Kernel
-	const cv::Mat kernel =
-		(cv::Mat_<float>(3, 3)
-			<<
-			0.272, 0.534, 0.131,
-			0.349, 0.686, 0.168,
-			0.393, 0.769, 0.189
-			);
+	const cv::Matx33f kernel(
+		0.272f, 0.534f, 0.131f,
+		0.349f, 0.686f, 0.168f,
+		0.393f, 0.769f, 0.189f
+	);
 
 	cv::transform(f, f, kernel);
 	return f;
