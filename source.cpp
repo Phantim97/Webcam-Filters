@@ -33,8 +33,10 @@ cv::Mat cartoon_filter(cv::Mat f)
 	cv::GaussianBlur(f, f, cv::Size(3, 3), 1, 1);//Removing Noise From Image
 	cv::cvtColor(f, mask, cv::COLOR_BGR2GRAY);
 
-	//Edge Detection
-	cv::Laplacian(mask, mask, CV_8U, 5);
+	//Edge Detection: an edge gives a positive and a negative side. In 8 bits the negative side
+	//becomes 0, so compute in 16 bits and keep the magnitude, as the Sobel filter does.
+	cv::Laplacian(mask, mask, CV_16S, 5);
+	cv::convertScaleAbs(mask, mask);
 	cv::threshold(mask, mask, 75, 255, cv::THRESH_BINARY_INV);
 
 	//Place Laplacian onto base image
@@ -47,7 +49,8 @@ cv::Mat pencil_filter(cv::Mat f)
 	cv::Mat res;
 	GaussianBlur(f, res, cv::Size(3, 3), 1, 1);
 	cv::cvtColor(res, res, cv::COLOR_BGR2GRAY);
-	cv::Laplacian(res, res, CV_8U, 5);
+	cv::Laplacian(res, res, CV_16S, 5); //16 bits keeps the negative side of each edge
+	cv::convertScaleAbs(res, res);
 	cv::threshold(res, res, 75, 255, cv::THRESH_BINARY_INV);
 	return res;
 }
